@@ -1,0 +1,21 @@
+name: update
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch
+        run: curl -s "https://api.thingspeak.com/channels/3453834/feeds.json?api_key=VT3RM5S9HB87KLTX&results=2100" -o data.json
+      - name: commit
+        run: |
+          git config user.name "data-bot"
+          git config user.email "data-bot@users.noreply.github.com"
+          git add data.json
+          git diff --cached --quiet || git commit -m "data update"
+          git push
