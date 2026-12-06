@@ -66,13 +66,17 @@ let chart = null, DATA = [], RANGE = 24;
 
 async function load(){
   let j = null;
-  const sizes = [2100, 300];
-  for (let i = 0; i < sizes.length; i++) {
+  const urls = [
+    'https://api.thingspeak.com/channels/'+CH+'/feeds.json?api_key='+KEY+'&results=2100',
+    'https://api.thingspeak.com/channels/'+CH+'/feeds.json?api_key='+KEY+'&results=300',
+    'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://api.thingspeak.com/channels/'+CH+'/feeds.json?api_key='+KEY+'&results=300')
+  ];
+  for (let i = 0; i < urls.length; i++) {
     try {
-      const r = await fetch('https://api.thingspeak.com/channels/'+CH+'/feeds.json?api_key='+KEY+'&results='+sizes[i], {cache:'no-store'});
+      const r = await fetch(urls[i], {cache:'no-store'});
       const t = await r.json();
       if (t && t.feeds && t.feeds.length) { j = t; break; }
-    } catch(e) { j = null; }
+    } catch(e) {}
   }
   if (j) {
     try {
