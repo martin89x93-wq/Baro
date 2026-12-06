@@ -69,6 +69,7 @@ function setUpd(s){ if(updEl) updEl.textContent = s; }
 async function load(){
   let j = null;
   const urls = [
+    'data.json',
     'https://api.thingspeak.com/channels/'+CH+'/feeds.json?api_key='+KEY+'&results=2100',
     'https://api.thingspeak.com/channels/'+CH+'/feeds.json?api_key='+KEY+'&results=300',
     'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://api.thingspeak.com/channels/'+CH+'/feeds.json?api_key='+KEY+'&results=300')
