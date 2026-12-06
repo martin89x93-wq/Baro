@@ -63,6 +63,8 @@ footer{text-align:center;color:#64748b;font-size:12px;padding:12px}
 const CH = 3453834;
 const KEY = 'VT3RM5S9HB87KLTX';
 let chart = null, DATA = [], RANGE = 24;
+const updEl = document.getElementById('upd');
+function setUpd(s){ if(updEl) updEl.textContent = s; }
 
 async function load(){
   let j = null;
@@ -88,21 +90,22 @@ async function load(){
       if (!isNaN(c)) document.getElementById('cur').textContent = Math.round(c);
       if (!isNaN(m)) document.getElementById('min').textContent = Math.round(m);
       if (!isNaN(x)) document.getElementById('max').textContent = Math.round(x);
-      document.getElementById('upd').textContent = 'обновлено: ' + new Date(last.created_at).toLocaleString('ru-RU');
-      localStorage.setItem('baro_last', JSON.stringify({c:Math.round(c), m:Math.round(m), x:Math.round(x), t:last.created_at}));
+      setUpd('обновлено: ' + new Date(last.created_at).toLocaleString('ru-RU'));
+      try { localStorage.setItem('baro_last', JSON.stringify({c:Math.round(c), m:Math.round(m), x:Math.round(x), t:last.created_at})); } catch(e) {}
       try { draw(RANGE); } catch(e) {}
       return;
     } catch(e) {}
   }
-  const cached = localStorage.getItem('baro_last');
+  let cached = null;
+  try { cached = localStorage.getItem('baro_last'); } catch(e) {}
   if (cached) {
     const d = JSON.parse(cached);
     document.getElementById('cur').textContent = d.c;
     document.getElementById('min').textContent = d.m;
     document.getElementById('max').textContent = d.x;
-    document.getElementById('upd').textContent = 'нет связи с прибором · последние данные: ' + new Date(d.t).toLocaleString('ru-RU');
+    setUpd('нет связи с прибором · последние данные: ' + new Date(d.t).toLocaleString('ru-RU'));
   } else {
-    document.getElementById('upd').textContent = 'нет данных: подождите минуту и обновите страницу';
+    setUpd('нет данных: подождите минуту и обновите страницу');
   }
 }
 
