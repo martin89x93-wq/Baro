@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Давление в Сочи онлайн — история и график за 7 дней</title>
+<meta name="description" content="Атмосферное давление в Сочи сейчас: живые данные, история за сутки и неделю, график мм рт.ст. Барометр онлайн.">
+<meta http-equiv="Cache-Control" content="no-cache">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0}
+header{padding:16px;text-align:center;font-size:22px;font-weight:700}
+.sub{text-align:center;color:#94a3b8;font-size:13px;margin-top:-10px;padding:0 12px}
+.cards{display:flex;gap:10px;padding:14px 12px;justify-content:center;flex-wrap:wrap}
+.card{background:#1e293b;border-radius:14px;padding:14px 22px;text-align:center;min-width:100px}
+.val{font-size:34px;font-weight:800;color:#4fc3f7}
+.lbl{font-size:12px;color:#94a3b8;margin-top:4px}
+.chartwrap{margin:6px 12px;background:#1e293b;border-radius:14px;padding:10px}
+.range{display:flex;gap:8px;justify-content:center;padding:10px}
+.range button{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:8px 16px;font-size:14px;cursor:pointer}
+.actions{display:flex;gap:10px;justify-content:center;padding:6px 12px;flex-wrap:wrap}
+.btn{display:block;text-decoration:none;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:600}
+.vote{background:#14532d;color:#bbf7d0}
+.donate{background:#7c2d12;color:#fed7aa}
+.seo{margin:16px 14px;background:#1e293b;border-radius:14px;padding:14px;font-size:14px;line-height:1.55;color:#cbd5e1}
+.seo h2{font-size:17px;color:#e2e8f0;margin:0 0 8px}
+footer{text-align:center;color:#64748b;font-size:12px;padding:12px}
+</style>
+</head>
+<body>
+<header>Барометр Сочи онлайн</header>
+<div class="sub">живые данные с домашнего прибора · обновление раз в минуту</div>
+
+<div class="cards">
+  <div class="card"><div class="val" id="cur">—</div><div class="lbl">сейчас, мм рт.ст.</div></div>
+  <div class="card"><div class="val" id="min">—</div><div class="lbl">минимум за сутки</div></div>
+  <div class="card"><div class="val" id="max">—</div><div class="lbl">максимум за сутки</div></div>
+</div>
+
+<div class="chartwrap"><canvas id="chart"></canvas></div>
+<div class="range">
+  <button data-h="24">сутки</button>
+  <button data-h="72">3 суток</button>
+  <button data-h="168">7 дней</button>
+</div>
+
+<div class="actions">
+  <a class="btn vote" href="https://forms.yandex.ru/u/6a88c9ba49af475838dff108" target="_blank">🗳️ Голосовать за новый датчик</a>
+  <a class="btn donate" href="https://yoomoney.ru/to/4100119607558168" target="_blank">☕️ Поддержать на датчики</a>
+</div>
+
+<div class="seo">
+<h2>Атмосферное давление в Сочи — онлайн</h2>
+<p>На этой странице — атмосферное давление в Сочи в реальном времени: данные с домашнего барометра обновляются каждую минуту. История давления за сутки, трое суток и неделю — график в мм рт.ст., минимум и максимум за день.</p>
+<p>История давления в Сочи пригодится метеозависимым, туристам и рыбакам: по графику видно, как давление росло или падало сегодня и на прошлой неделе, а значит — чего ждать от погоды на море и в горах. Норма для Сочи (уровень моря) — около 755–760 мм рт.ст.</p>
+<p>Станция развивается благодаря вам: проголосуйте, какой датчик добавить следующим (температура и влажность, осадки, ветер, сейсмодатчик, освещённость), и поддержите проект — все пожертвования идут на покупку датчиков и развитие сайта.</p>
+</div>
+
+<footer><span id="upd"></span><br>Данные: мой домашний барометр в Сочи · ThingSpeak</footer>
+
+<script>
+const CH = 3453834;
+const KEY = 'VT3RM5S9HB87KLTX';
+let chart = null, DATA = [], RANGE = 24;
+
+async function load(){
+  let j = null;
+  const sizes = [2100, 300];
+  for (let i = 0; i < sizes.length; i++) {
+    try {
+      const r = await fetch('https://api.thingspeak.com/channels/'+CH+'/feeds.json?api_key='+KEY+'&results='+sizes[i], {cache:'no-store'});
+      const t = await r.json();
+      if (t && t.feeds && t.feeds.length) { j = t; break; }
+    } catch(e) { j = null; }
+  }
+  if (j) {
+    try {
+      DATA = j.feeds.map(function(f){ return {t:new Date(f.created_at), p:parseFloat(f.field1)}; }).filter(function(d){ return !isNaN(d.p); });
+      const last = j.feeds[j.feeds.length-1];
+      const c = parseFloat(last.field1);
+      const m = parseFloat(last.field2);
+      const x = parseFloat(last.field3);
+      if (!isNaN(c)) document.getElementById('cur').textContent = Math.round(c);
+      if (!isNaN(m)) document.getElementById('min').textContent = Math.round(m);
+      if (!isNaN(x)) document.getElementById('max').textContent = Math.round(x);
+      document.getElementById('upd').textContent = 'обновлено: ' + new Date(last.created_at).toLocaleString('ru-RU');
+      localStorage.setItem('baro_last', JSON.stringify({c:Math.round(c), m:Math.round(m), x:Math.round(x), t:last.created_at}));
+      try { draw(RANGE); } catch(e) {}
+      return;
+    } catch(e) {}
+  }
+  const cached = localStorage.getItem('baro_last');
+  if (cached) {
+    const d = JSON.parse(cached);
+    document.getElementById('cur').textContent = d.c;
+    document.getElementById('min').textContent = d.m;
+    document.getElementById('max').textContent = d.x;
+    document.getElementById('upd').textContent = 'нет связи с прибором · последние данные: ' + new Date(d.t).toLocaleString('ru-RU');
+  } else {
+    document.getElementById('upd').textContent = 'нет данных: подождите минуту и обновите страницу';
+  }
+}
+
+function draw(hours){
+  RANGE = hours;
+  if(!DATA.length) return;
+  const from = new Date(DATA[DATA.length-1].t.getTime() - hours*3600000);
+  const pts = DATA.filter(function(d){ return d.t>=from; });
+  if(chart) chart.destroy();
+  chart = new Chart(document.getElementById('chart'),{
+    type:'line',
+    data:{datasets:[{data:pts.map(function(d){ return {x:d.t,y:d.p}; }),
+      borderColor:'#4fc3f7', backgroundColor:'rgba(79,195,247,.12)', fill:true,
+      pointRadius:0, borderWidth:2, tension:.3}]},
+    options:{
+      animation:false,
+      scales:{
+        x:{type:'time', ticks:{color:'#94a3b8', maxTicksLimit:6}, grid:{color:'rgba(148,163,184,.1)'}},
+        y:{min:730, max:790, ticks:{color:'#94a3b8'}, grid:{color:'rgba(148,163,184,.1)'}}
+      },
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:function(c){ return Math.round(c.parsed.y)+' мм'; }}}}
+    }
+  });
+}
+
+document.querySelectorAll('.range button').forEach(function(b){ b.onclick=function(){ draw(+b.dataset.h); }; });
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
